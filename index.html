@@ -506,7 +506,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div class="full"><label for="fe">Email</label><input id="fe" type="email" autocomplete="email" maxlength="120"><span class="err" id="fe-e"></span></div>
       <div class="full"><label for="fm">Message</label><textarea id="fm" maxlength="3000"></textarea><span class="err" id="fm-e"></span></div>
       <button class="send" type="submit">Send</button>
-      <p class="fmsg" id="fmsg" role="status">Send opens your email app with the message ready to go to p.yogishwar2005@gmail.com.</p>
+      <input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <p class="fmsg" id="fmsg" role="status">Your message comes straight to my inbox, and I reply by email.</p>
     </form>
   </div>
 </section>
@@ -734,9 +735,18 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();
   const er={fn:v.fn?'':'Please add your name.',fe:/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.fe)?'':'Please add a valid email.',fm:v.fm.length>=10?'':'A few more words, please.'};
   Object.keys(er).forEach(k=>$('#'+k+'-e').textContent=er[k]);if(Object.values(er).some(Boolean))return;
   const subj=`Portfolio enquiry from ${v.fn} ${v.fl}`.trim(),body=`Hi Yogishwar,\n\n${v.fm}\n\n— ${v.fn} ${v.fl} (${v.fe})`;
-  const a=document.createElement('a');a.href=`mailto:p.yogishwar2005@gmail.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;document.body.appendChild(a);a.click();a.remove();
-  try{await navigator.clipboard.writeText(body)}catch(_){}
-  $('#fmsg').textContent='Opening your email app… If it doesn\'t open, your message is copied — paste it into an email to p.yogishwar2005@gmail.com.';toast('Opening email');});
+  if($('#hp').value){$('#form').reset();$('#fmsg').textContent='Thanks! Your message was sent.';return}
+  const btn=$('#form .send');btn.disabled=true;btn.textContent='Sending…';
+  try{
+    const r=await fetch('https://formsubmit.co/ajax/p.yogishwar2005@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({name:`${v.fn} ${v.fl}`.trim(),email:v.fe,message:v.fm,_subject:subj,_replyto:v.fe,_template:'table',_captcha:'false'})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||String(j.success)!=='true')throw new Error(j.message||'failed');
+    $('#form').reset();$('#fmsg').textContent='Thanks! Your message was sent — I\'ll reply to your email soon.';toast('Message sent');
+  }catch(_){
+    const a=document.createElement('a');a.href=`mailto:p.yogishwar2005@gmail.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;document.body.appendChild(a);a.click();a.remove();
+    try{await navigator.clipboard.writeText(body)}catch(_){}
+    $('#fmsg').textContent='Couldn\'t send from here, so your email app is opening instead. Your message is also copied — you can paste it into an email to p.yogishwar2005@gmail.com.';toast('Opening email');
+  }finally{btn.disabled=false;btn.textContent='Send'}});
 $('#cpy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('p.yogishwar2005@gmail.com');toast('Email copied')}catch(_){toast('Copy blocked — select the address instead')}});
 }
 
