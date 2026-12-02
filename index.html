@@ -279,9 +279,10 @@ a.oc:hover em{color:#fff}
 form{display:grid;grid-template-columns:1fr 1fr;gap:22px 20px}
 form .full{grid-column:1/-1}
 label{display:block;font:800 11px/1 var(--hd);font-stretch:115%;text-transform:uppercase;margin-bottom:6px}
-input,textarea{width:100%;font:16px Inter;padding:10px 0;border:0;border-bottom:1.5px solid rgba(0,0,0,.3);background:transparent;color:#0a0a0a;border-radius:0}
-input:focus,textarea:focus{outline:none;border-bottom-color:var(--vi)}
+input,textarea,select{width:100%;font:16px Inter;padding:10px 0;border:0;border-bottom:1.5px solid rgba(0,0,0,.3);background:transparent;color:#0a0a0a;border-radius:0}
+input:focus,textarea:focus,select:focus{outline:none;border-bottom-color:var(--vi)}
 textarea{min-height:90px;resize:vertical}
+select{-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:22px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230a0a0a' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 4px center/12px 8px}
 .err{display:block;color:#c2185b;font-size:12.5px;min-height:1em;margin-top:4px}
 .send{grid-column:1/-1;min-height:52px;border:0;border-radius:999px;background:#0a0a0a;color:#fff;font:800 13px/1 var(--hd);font-stretch:115%;text-transform:uppercase;cursor:pointer;transition:background .3s}
 .send:hover{background:var(--vi)}
@@ -505,6 +506,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div><label for="fn">First name</label><input id="fn" autocomplete="given-name" maxlength="60"><span class="err" id="fn-e"></span></div>
       <div><label for="fl">Last name</label><input id="fl" autocomplete="family-name" maxlength="60"><span class="err"></span></div>
       <div class="full"><label for="fe">Email</label><input id="fe" type="email" autocomplete="email" maxlength="120"><span class="err" id="fe-e"></span></div>
+      <div><label for="fr">I'm a</label><select id="fr"><option value="">Choose one</option><option>Recruiter / HR</option><option>Hiring manager</option><option>Developer / student</option><option>Other</option></select><span class="err"></span></div>
+      <div><label for="fc">Company (optional)</label><input id="fc" autocomplete="organization" maxlength="80"><span class="err"></span></div>
       <div class="full"><label for="fm">Message</label><textarea id="fm" maxlength="3000"></textarea><span class="err" id="fm-e"></span></div>
       <button class="send" type="submit">Send</button>
       <input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
@@ -735,10 +738,12 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();
   const v={fn:$('#fn').value.trim(),fl:$('#fl').value.trim(),fe:$('#fe').value.trim(),fm:$('#fm').value.trim()};
   const er={fn:v.fn?'':'Please add your name.',fe:/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.fe)?'':'Please add a valid email.',fm:v.fm.length>=10?'':'A few more words, please.'};
   Object.keys(er).forEach(k=>$('#'+k+'-e').textContent=er[k]);if(Object.values(er).some(Boolean))return;
-  const subj=`Portfolio enquiry from ${v.fn} ${v.fl}`.trim(),body=`Hi Yogishwar,\n\n${v.fm}\n\n— ${v.fn} ${v.fl} (${v.fe})`;
+  const who=$('#fr').value||'Visitor',co=$('#fc').value.trim(),hire=/Recruiter|Hiring/.test(who);
+  const src=/linkedin/i.test(document.referrer+' '+navigator.userAgent)?'LinkedIn':/github/i.test(document.referrer)?'GitHub':document.referrer?(()=>{try{return new URL(document.referrer).hostname}catch(_){return 'Direct'}})():'Direct link';
+  const subj=`${hire?'🎯 RECRUITER':'💬 MESSAGE'} · ${v.fn} ${v.fl}`.replace(/\s+$/,'')+`${co?' ('+co+')':''} · via Portfolio${src==='LinkedIn'?' from LinkedIn':''} [Portfolio]`,body=`Hi Yogishwar,\n\n${v.fm}\n\n— ${v.fn} ${v.fl} (${v.fe})`;
   if($('#hp').value){$('#form').reset();$('#fmsg').textContent='Thanks! Your message was sent.';return}
   const btn=$('#form .send');btn.disabled=true;setTimeout(()=>{btn.disabled=false},2500);
-  const fd=new FormData();Object.entries({name:`${v.fn} ${v.fl}`.trim(),email:v.fe,message:v.fm,_subject:subj,_replyto:v.fe,_template:'table',_captcha:'false'}).forEach(([k,x])=>fd.append(k,x));
+  const fd=new FormData();Object.entries({'⭐ Sender type':hire?'🎯 '+who.toUpperCase():who,name:`${v.fn} ${v.fl}`.trim(),email:v.fe,company:co||'—','came from':src+' → your portfolio (yogishwar09.github.io)',message:v.fm,_subject:subj,_replyto:v.fe,_template:'box',_captcha:'false'}).forEach(([k,x])=>fd.append(k,x));
   /* send in the background as a simple form post (no extra round trip) and confirm right away */
   fetch('https://formsubmit.co/ajax/p.yogishwar2005@gmail.com',{method:'POST',keepalive:true,headers:{Accept:'application/json'},body:fd})
     .then(r=>r.json().then(j=>{if(!r.ok||String(j.success)!=='true')throw new Error('failed')}))
