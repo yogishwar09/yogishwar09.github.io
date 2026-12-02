@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://formsubmit.co" crossorigin>
+<link rel="preconnect" href="https://api.web3forms.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: bold creative-studio portfolio, playful and confident (modelled on the reference Wix Studio video).
@@ -742,13 +742,17 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();
   const src=/linkedin/i.test(document.referrer+' '+navigator.userAgent)?'LinkedIn':/github/i.test(document.referrer)?'GitHub':document.referrer?(()=>{try{return new URL(document.referrer).hostname}catch(_){return 'Direct'}})():'Direct link';
   const subj=`${hire?'🎯 RECRUITER':'💬 MESSAGE'} · ${v.fn} ${v.fl}`.replace(/\s+$/,'')+`${co?' ('+co+')':''} · via Portfolio${src==='LinkedIn'?' from LinkedIn':''} [Portfolio]`,body=`Hi Yogishwar,\n\n${v.fm}\n\n— ${v.fn} ${v.fl} (${v.fe})`;
   if($('#hp').value){$('#form').reset();$('#fmsg').textContent='Thanks! Your message was sent.';return}
-  const btn=$('#form .send');btn.disabled=true;setTimeout(()=>{btn.disabled=false},2500);
-  const fd=new FormData();Object.entries({'⭐ Sender type':hire?'🎯 '+who.toUpperCase():who,name:`${v.fn} ${v.fl}`.trim(),email:v.fe,company:co||'—','came from':src+' → your portfolio (yogishwar09.github.io)',message:v.fm,_subject:subj,_replyto:v.fe,_template:'box',_captcha:'false'}).forEach(([k,x])=>fd.append(k,x));
-  /* send in the background as a simple form post (no extra round trip) and confirm right away */
-  fetch('https://formsubmit.co/ajax/p.yogishwar2005@gmail.com',{method:'POST',keepalive:true,headers:{Accept:'application/json'},body:fd})
-    .then(r=>r.json().then(j=>{if(!r.ok||String(j.success)!=='true')throw new Error('failed')}))
-    .catch(()=>{const m=$('#fmsg');m.textContent='Sorry — that didn\'t go through. ';const l=document.createElement('a');l.href=`mailto:p.yogishwar2005@gmail.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;l.textContent='Tap here to send it by email instead.';m.appendChild(l);toast('Message not sent')});
-  $('#form').reset();$('#fmsg').textContent='Thanks! Your message was sent — I\'ll reply to your email soon.';toast('Message sent');});
+  const btn=$('#form .send');btn.disabled=true;btn.textContent='Sending…';
+  const fd=new FormData();Object.entries({access_key:'12e637a2-6237-4717-8117-cd3b10684ed6',subject:subj,from_name:hire?'🎯 RECRUITER via Portfolio':'💬 Portfolio message',replyto:v.fe,botcheck:'','Sender type':hire?'🎯 '+who.toUpperCase():who,name:`${v.fn} ${v.fl}`.trim(),email:v.fe,company:co||'—','came from':src+' → your portfolio (yogishwar09.github.io)',message:v.fm}).forEach(([k,x])=>fd.append(k,x));
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+  try{
+    const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{Accept:'application/json'},body:fd,signal:ac.signal});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.success!==true)throw new Error(j.message||'failed');
+    $('#form').reset();$('#fmsg').textContent='Thanks! Your message was sent — I\'ll reply to your email soon.';toast('Message sent');
+  }catch(_){
+    const m=$('#fmsg');m.textContent='Sorry — that didn\'t go through. ';const l=document.createElement('a');l.href=`mailto:p.yogishwar2005@gmail.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;l.textContent='Tap here to send it by email instead.';m.appendChild(l);toast('Message not sent');
+  }finally{clearTimeout(tm);btn.disabled=false;btn.textContent='Send'}});
 $('#cpy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('p.yogishwar2005@gmail.com');toast('Email copied')}catch(_){toast('Copy blocked — select the address instead')}});
 }
 
